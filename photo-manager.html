@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0c0e"><title>REBEL BOY STUDIO | Photo Manager</title>
+<style>
+:root{--bg:#0b0c0e;--panel:#14171c;--text:#f4f3ef;--muted:#a2a5ad;--gold:#d6ad78;--line:#292d34}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(680px,calc(100% - 28px));margin:32px auto}.brand{font-weight:850;letter-spacing:.15em}.brand span{color:var(--gold)}h1{font-size:clamp(28px,6vw,42px);margin:12px 0 5px}.muted{color:var(--muted);line-height:1.6}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:18px 0}label{display:block;font-size:13px;color:var(--muted);margin:14px 0 7px}input,select,button{font:inherit}input[type=text],input[type=password],select{width:100%;background:#0b0c0e;color:var(--text);border:1px solid #424751;border-radius:9px;padding:13px}input[type=file]{width:100%;padding:12px;background:#0b0c0e;border:1px dashed #626873;border-radius:9px;color:var(--muted)}button{background:var(--gold);color:#111;border:0;border-radius:9px;padding:13px 17px;font-weight:750;width:100%;margin-top:16px;cursor:pointer}button.secondary{background:#252a32;color:var(--text);border:1px solid #424751}.hint{font-size:12px;color:var(--muted)}#status{padding:12px;border-radius:9px;background:#0b0c0e;margin-top:14px;white-space:pre-wrap;font-size:13px}.preview{display:flex;gap:12px;align-items:center;margin-top:12px}.preview img{width:88px;height:88px;object-fit:cover;border-radius:9px}.danger{color:#ffb1a8}.small{font-size:12px}
+</style></head><body><main class="wrap">
+<div class="brand">REBEL BOY <span>STUDIO</span></div><h1>Photo Manager</h1><p class="muted">Upload a photo, choose DSLR or PHONE, and publish it to your portfolio. Your GitHub token is used only in this browser tab and is not saved.</p>
+<section class="card"><h2>1. Connect to your website</h2>
+<label for="token">GitHub fine-grained access token</label><input id="token" type="password" autocomplete="off" placeholder="Paste your GitHub token">
+<p class="hint">Create a token for only <b>rohitsaji189-gif / rebel-boy-studio</b> with <b>Contents: Read and write</b> permission. Never share this token with anyone. It stays in this tab's memory only.</p>
+<button class="secondary" id="test">Test connection</button></section>
+<section class="card"><h2>2. Add a photograph</h2>
+<label for="file">Choose image from your phone</label><input id="file" type="file" accept="image/jpeg,image/png,image/webp">
+<div id="preview"></div>
+<label for="category">Gallery</label><select id="category"><option value="dslr">DSLR Photography</option><option value="phone">Phone Photography</option></select>
+<label for="title">Photo title (optional)</label><input id="title" type="text" maxlength="80" placeholder="e.g. Plum-headed parakeet">
+<button id="upload">Upload and publish photo</button>
+<div id="status" role="status">Ready when you are.</div></section>
+<section class="card"><h2>How it works</h2><p class="muted small">The manager uploads the image into the repository's <b>photos/</b> folder, then updates <b>photos.json</b>. The public gallery reads that list automatically. You do not need to edit index.html for each new photo.</p></section>
+</main>
+<script>
+const OWNER='rohitsaji189-gif',REPO='rebel-boy-studio',BRANCH='main';
+let chosenFile=null;
+const $=id=>document.getElementById(id);
+function status(msg){$('status').textContent=msg}
+function headers(){const t=$('token').value.trim();if(!t)throw new Error('Paste your GitHub token first.');return {'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+async function api(path,options={}){const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+path,{...options,headers:{...headers(),...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.message||('GitHub error '+r.status));return d}
+$('file').addEventListener('change',()=>{chosenFile=$('file').files[0]||null;$('preview').innerHTML='';if(chosenFile){const img=document.createElement('img');img.className='preview';img.src=URL.createObjectURL(chosenFile);const wrap=document.createElement('div');wrap.className='preview';wrap.append(img);const name=document.createElement('span');name.className='hint';name.textContent=chosenFile.name+' · '+Math.round(chosenFile.size/1024)+' KB';wrap.append(name);$('preview').append(wrap)}});
+$('test').addEventListener('click',async()=>{try{status('Checking access…');await api('photos.json');status('Connected! GitHub access is working.')}catch(e){if(String(e.message).includes('Not Found')){status('Token reached the repository, but photos.json does not exist yet. That is okay—try uploading once the website setup is complete.')}else status('Connection failed: '+e.message)}});
+function safeName(name){return name.normalize('NFKD').replace(/[^\w.-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(-100)||'photo'}
+async function getJson(){try{const d=await api('photos.json');const decoded=atob(d.content.replace(/\n/g,''));const bytes=Uint8Array.from(decoded,c=>c.charCodeAt(0));return {data:JSON.parse(new TextDecoder().decode(bytes)),sha:d.sha}}catch(e){if(String(e.message).includes('Not Found'))return {data:{dslr:[],phone:[]},sha:null};throw e}}
+async function putFile(path,content,message,sha){const body={message,content,branch:BRANCH};if(sha)body.sha=sha;return api(path,{method:'PUT',body:JSON.stringify(body)})}
+$('upload').addEventListener('click',async()=>{
+ const file=chosenFile;if(!file){status('Choose a photo first.');return}
+ if(file.size>8*1024*1024){status('Please choose an image smaller than 8 MB for a reliable phone upload.');return}
+ try{
+  $('upload').disabled=true;status('Preparing image…');
+  const category=$('category').value,title=$('title').value.trim();
+  const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const filename=Date.now()+'-'+safeName(file.name.replace(/\.[^.]+$/,''))+'.'+ext;
+  const path='photos/'+filename;
+  const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(file)});
+  status('Uploading image to GitHub…');
+  await putFile(path,base64,'Add photo '+filename,null);
+  status('Image uploaded. Updating gallery list…');
+  const current=await getJson();
+  current.data.dslr=current.data.dslr||[];current.data.phone=current.data.phone||[];
+  current.data[category].push({url:path,title:title||''});
+  const json=JSON.stringify(current.data,null,2);
+  const encoded=btoa(Array.from(new TextEncoder().encode(json),b=>String.fromCharCode(b)).join(''));
+  await putFile('photos.json',encoded,'Add '+category+' photo to gallery',current.sha);
+  status('Published! Your photo is in the '+category.toUpperCase()+' gallery. GitHub Pages may take a minute or two to refresh.');
+  $('file').value='';$('title').value='';$('preview').innerHTML='';chosenFile=null;
+ }catch(e){status('Upload stopped: '+e.message+'\nIf the image uploaded but the gallery update failed, do not repeat immediately; check the repository photos/ folder first.')}
+ finally{$('upload').disabled=false}
+});
+</script></body></html>
