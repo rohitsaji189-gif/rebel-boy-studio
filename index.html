@@ -15,13 +15,39 @@ header{position:sticky;top:0;z-index:5;background:#0b0c0eea;backdrop-filter:blur
 .viewer{display:none;position:fixed;inset:0;background:#000e;z-index:20;align-items:center;justify-content:center;padding:24px}.viewer.open{display:flex}.viewer img{max-width:100%;max-height:82vh;object-fit:contain}.viewer button{position:absolute;right:18px;top:18px;border:1px solid #777;border-radius:50%;width:42px;height:42px;background:#17191d;color:white;font-size:24px}
 @media(max-width:700px){.nav{height:62px}.brand{font-size:12px}nav{display:none;position:absolute;top:62px;left:0;right:0;background:#101216;padding:20px;flex-direction:column}nav.show{display:flex}.menu{display:block}.hero{min-height:430px}.section{padding:48px 0}.section-head{display:block}.section-head p{margin-top:9px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.photo{min-height:150px}.photo img{height:190px}.photo figcaption{font-size:11px;padding:28px 10px 10px}}
 @media(max-width:380px){.gallery{grid-template-columns:1fr}.photo img{height:240px}}
+.filters {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 0;
+}
+
+.filters button {
+  background: #14171c;
+  color: #f4f3ef;
+  border: 1px solid #d6ad78;
+  padding: 12px 24px;
+  border-radius: 30px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.filters button.active {
+  background: #d6ad78;
+  color: #0b0c0e;
+}
 </style>
 </head>
 <body>
 <header><div class="wrap nav"><a class="brand" href="#">REBEL BOY <span>STUDIO</span></a><nav id="nav"><a href="#dslr">DSLR PHOTOGRAPHY</a><a href="#phone">PHONE PHOTOGRAPHY</a><a href="#about">ABOUT</a></nav><button class="menu" id="menu">MENU</button></div></header>
 <main>
 <section class="hero"><div class="wrap"><div class="eyebrow">Photography portfolio</div><h1>Two lenses.<br>One perspective.</h1><p>Exploring the world through dedicated camera photography and the camera in my pocket. Welcome to REBEL BOY STUDIO.</p><a class="button" href="#dslr">EXPLORE THE GALLERIES ↓</a></div></section>
-<section class="section wrap" id="dslr"><div class="section-head"><div><div class="eyebrow">The camera collection</div><h2>DSLR Photography</h2></div><p>Captured with a dedicated camera.</p></div><p class="section-note">Landscapes, wildlife, portraits and detailed frames photographed with a DSLR.</p>
+<div class="wrap filters">
+  <button class="active" data-view="all">ALL</button>
+  <button data-view="dslr">DSLR</button>
+  <button data-view="phone">PHONE</button>
+</div>
+  <section class="section wrap" id="dslr"><div class="section-head"><div><div class="eyebrow">The camera collection</div><h2>DSLR Photography</h2></div><p>Captured with a dedicated camera.</p></div><p class="section-note">Landscapes, wildlife, portraits and detailed frames photographed with a DSLR.</p>
 <div class="gallery">
 <figure class="photo"><img loading="lazy" src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=85" alt="Mountain lake"><figcaption>Mountain stillness</figcaption></figure>
 <figure class="photo"><img loading="lazy" src="https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=900&q=85" alt="Fox wildlife"><figcaption>Wild encounter</figcaption></figure>
@@ -47,5 +73,33 @@ function closeViewer(){viewer.classList.remove('open');large.src=''}
 document.getElementById('close').addEventListener('click',closeViewer);
 viewer.addEventListener('click',e=>{if(e.target===viewer)closeViewer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer()});
+const filterButtons = document.querySelectorAll('[data-view]');
+const dslrSection = document.getElementById('dslr');
+const phoneSection = document.getElementById('phone');
+const hero = document.querySelector('.hero');
+
+const heroBackgrounds = {
+  all: "url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1600')",
+  dslr: "url('https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1600')",
+  phone: "url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600')"
+};
+
+filterButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    const view = button.dataset.view;
+
+    filterButtons.forEach(btn => {
+      btn.classList.toggle('active', btn === button);
+    });
+
+    dslrSection.style.display =
+      view === 'phone' ? 'none' : 'block';
+
+    phoneSection.style.display =
+      view === 'dslr' ? 'none' : 'block';
+
+    hero.style.backgroundImage =
+      `linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.65)), ${heroBackgrounds[view]}`;
+  });
 </script>
 </body></html>
